@@ -51,3 +51,7 @@ dependencies {
 }
 
 includeTransitiveJijDependencies()
+
+tasks.withType<Jar>().configureEach {
+    manifest.attributes["Implementation-Vendor"] = "StackAnvil"
+}
