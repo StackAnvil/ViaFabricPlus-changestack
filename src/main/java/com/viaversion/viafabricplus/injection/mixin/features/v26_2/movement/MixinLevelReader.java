@@ -19,33 +19,41 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.viaversion.viafabricplus.injection.mixin.features.v26_2;
+package com.viaversion.viafabricplus.injection.mixin.features.v26_2.movement;
 
 import com.viaversion.viafabricplus.ViaFabricPlus;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.block.SkullBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(SkullBlock.class)
-public abstract class MixinSkullBlock {
+@Mixin(LevelReader.class)
+public interface MixinLevelReader {
 
-    @Shadow
-    protected abstract VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
-
-    @Inject(method = "getShape", at = @At("HEAD"), cancellable = true)
-    private void dontOutlineDragonHeadsSeparately(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
-        if (ViaFabricPlus.api().targetVersion().olderThanOrEqualTo(ProtocolVersion.v26_2)) {
-            cir.setReturnValue(this.getCollisionShape(state, level, pos, context));
+    @Inject(method = "containsAnyLiquid", at = @At("HEAD"), cancellable = true)
+    private void excludeMaxEdgeBlocks(AABB box, CallbackInfoReturnable<Boolean> cir) {
+        if (ViaFabricPlus.api().targetVersion().newerThanOrEqualTo(ProtocolVersion.v26_3)) {
+            return;
         }
+
+        // 26.3 also checks the blocks touching the max faces of the box
+        final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = Mth.floor(box.minX); x < Mth.ceil(box.maxX); x++) {
+            for (int y = Mth.floor(box.minY); y < Mth.ceil(box.maxY); y++) {
+                for (int z = Mth.floor(box.minZ); z < Mth.ceil(box.maxZ); z++) {
+                    if (!((LevelReader) this).getBlockState(pos.set(x, y, z)).getFluidState().isEmpty()) {
+                        cir.setReturnValue(true);
+                        return;
+                    }
+                }
+            }
+        }
+        cir.setReturnValue(false);
     }
 
 }

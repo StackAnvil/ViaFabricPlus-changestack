@@ -19,33 +19,32 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-package com.viaversion.viafabricplus.injection.mixin.features.v26_2;
+package com.viaversion.viafabricplus.injection.mixin.features.v26_2.block;
 
 import com.viaversion.viafabricplus.ViaFabricPlus;
-import com.viaversion.viaversion.api.protocol.packet.PacketWrapper;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
-import com.viaversion.viaversion.api.type.Types;
-import com.viaversion.viaversion.protocols.v1_21_11to26_1.packet.ServerboundPackets26_1;
-import com.viaversion.viaversion.protocols.v26_2to26_3.Protocol26_2To26_3;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.component.SwingAnimation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(LivingEntity.class)
-public abstract class MixinLivingEntity {
+@Mixin(SkullBlock.class)
+public abstract class MixinSkullBlock {
 
-    @Inject(method = "swing", at = @At("HEAD"))
-    private void sendSwingPacket(InteractionHand hand, SwingAnimation animation, boolean sendToSwingingEntity, CallbackInfoReturnable<Boolean> cir) {
-        // 26.3 dropped the swing packet, 26.2 sent one for every swing of the local player
-        if ((Object) this instanceof LocalPlayer && ViaFabricPlus.api().targetVersion().olderThanOrEqualTo(ProtocolVersion.v26_2)) {
-            final PacketWrapper swing = PacketWrapper.create(ServerboundPackets26_1.SWING, ViaFabricPlus.api().userConnection());
-            swing.write(Types.VAR_INT, hand.ordinal());
-            swing.scheduleSendToServer(Protocol26_2To26_3.class);
+    @Shadow
+    protected abstract VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context);
+
+    @Inject(method = "getShape", at = @At("HEAD"), cancellable = true)
+    private void dontOutlineDragonHeadsSeparately(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context, CallbackInfoReturnable<VoxelShape> cir) {
+        if (ViaFabricPlus.api().targetVersion().olderThanOrEqualTo(ProtocolVersion.v26_2)) {
+            cir.setReturnValue(this.getCollisionShape(state, level, pos, context));
         }
     }
 
