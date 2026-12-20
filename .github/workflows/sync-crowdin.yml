@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Crowdin Sync
-        uses: crowdin/github-action@71fdb8814261dd703be4ca7c6450d21b1868da4b # v3.0.1
+        uses: crowdin/github-action@c056ce8775da27bb0648edc1b2164349b2a25cc0 # v3.6.1
         with:
           config: .github/crowdin.yml
           upload_sources: true
