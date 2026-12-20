@@ -1,3 +1,9 @@
+# ⚠️ Read-only repository generated from [StackAnvil/patches](https://github.com/StackAnvil/patches)
+
+**Submit all [issues](https://github.com/StackAnvil/patches/issues) and [pull requests](https://github.com/StackAnvil/patches/pulls) to StackAnvil/patches.**
+
+---
+
 <!--suppress HtmlDeprecatedAttribute -->
 <div align="center">
   <img src="src/main/resources/assets/viafabricplus/icon.png" width="150" alt="ViaFabricPlus logo">
